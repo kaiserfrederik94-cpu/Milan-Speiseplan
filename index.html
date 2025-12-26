@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Milans Schlemmer-Plan</title>
+    <style>
+        /* --- ROBUSTES DESIGN OHNE EXTERNE QUELLEN --- */
+        :root {
+            --orange: #f97316;
+            --green: #166534;
+            --blue: #2563eb;
+            --purple: #7c3aed;
+            --bg: #fffaf5;
+            --white: #ffffff;
+            --safe-bottom: env(safe-area-inset-bottom);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg); color: #1e293b; overflow: hidden;
+        }
+
+        .app-container { display: flex; flex-direction: column; height: 100vh; width: 100%; }
+
+        header { 
+            background: var(--orange); color: white; padding: 18px 15px; text-align: center; 
+            flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        header h1 { margin: 0; font-size: 22px; font-weight: 800; }
+        header p { margin: 3px 0 0 0; font-size: 11px; font-weight: bold; opacity: 0.9; }
+
+        /* --- TARGET NAVIGATION LOGIC (ZERO JS) --- */
+        .content-scroll {
+            flex-grow: 1; overflow-y: auto; padding: 15px;
+            padding-bottom: calc(100px + var(--safe-bottom));
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .section { display: none; }
+        
+        /* Start-Ansicht (Woche 1) */
+        #section-w1 { display: block; }
+        
+        /* Navigation via :target Anker */
+        #w1:target ~ .app-container .content-scroll #section-w1 { display: block; }
+        #w2:target ~ .app-container .content-scroll #section-w2 { display: block; }
+        #power:target ~ .app-container .content-scroll #section-power { display: block; }
+        #cook:target ~ .app-container .content-scroll #section-cook { display: block; }
+
+        /* Wenn ein anderer Anker aktiv ist, blende Woche 1 aus */
+        #w2:target ~ .app-container .content-scroll #section-w1,
+        #power:target ~ .app-container .content-scroll #section-w1,
+        #cook:target ~ .app-container .content-scroll #section-w1 { display: none; }
+
+        /* --- DESIGN ELEMENTE --- */
+        .card { 
+            background: var(--white); border: 1px solid #e2e8f0; border-radius: 20px; 
+            padding: 18px; margin-bottom: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.03); 
+        }
+        .day-label { font-weight: 800; color: var(--orange); font-size: 13px; text-transform: uppercase; margin-bottom: 10px; display: block; }
+        .meal { display: flex; align-items: flex-start; margin-bottom: 10px; }
+        .icon { font-size: 24px; margin-right: 15px; min-width: 30px; text-align: center; }
+        .info b { font-size: 10px; color: #94a3b8; display: block; text-transform: uppercase; }
+        .info span { font-size: 16px; font-weight: 700; color: #334155; }
+
+        .kita-badge {
+            background: #f0fdf4; color: var(--green); padding: 8px; border-radius: 12px;
+            font-size: 12px; font-weight: 800; text-align: center; margin: 10px 0;
+            border: 1px solid #dcfce7;
+        }
+
+        /* NÄHRSTOFFE / POWER REITER */
+        .nutrient-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .nutrient-card { background: white; padding: 15px; border-radius: 18px; border: 1px solid #fed7aa; }
+        .nutrient-card b { color: var(--orange); display: block; margin-bottom: 5px; font-size: 14px; text-transform: uppercase; }
+        .nutrient-card p { margin: 0; font-size: 12px; line-height: 1.4; color: #475569; }
+        .nutrient-card.blue { border-color: #93c5fd; }
+        .nutrient-card.blue b { color: var(--blue); }
+
+        /* --- TAB BAR DESIGN --- */
+        .tab-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            height: calc(85px + var(--safe-bottom));
+            background: var(--white); display: flex;
+            border-top: 1px solid #e2e8f0; z-index: 1000;
+            padding-bottom: var(--safe-bottom);
+            box-shadow: 0 -4px 10px rgba(0,0,0,0.05);
+        }
+
+        .tab-link {
+            flex: 1; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; color: #94a3b8; font-size: 10px; font-weight: 800;
+            text-decoration: none;
+        }
+        .tab-link span { font-size: 26px; margin-bottom: 4px; }
+        
+        /* Aktive Tab Highlights */
+        #w1:target ~ .app-container .tab-bar a[href="#w1"],
+        #w2:target ~ .app-container .tab-bar a[href="#w2"],
+        #power:target ~ .app-container .tab-bar a[href="#power"],
+        #cook:target ~ .app-container .tab-bar a[href="#cook"] {
+            color: var(--orange);
+        }
+
+        /* REZEPTE */
+        .recipe-box { 
+            background: #eff6ff; padding: 18px; border-radius: 20px; 
+            margin-bottom: 15px; border-left: 6px solid var(--blue); 
+        }
+        .recipe-box b { color: #1e40af; display: block; margin-bottom: 6px; font-size: 17px; }
+        .recipe-box p { margin: 0; font-size: 14px; color: #475569; line-height: 1.5; }
+    </style>
+</head>
+<body>
+
+<!-- NAVIGATION ANKER (DIESE IDs SIND DER SCHLÜSSEL) -->
+<div id="w1"></div>
+<div id="w2"></div>
+<div id="power"></div>
+<div id="cook"></div>
+
+<div class="app-container">
+    <header>
+        <h1>Milans Schlemmer-Plan</h1>
+        <p>14-TAGE-KOMPLETTPLAN • MILAN KAISER</p>
+    </header>
+
+    <div class="content-scroll">
+        
+        <!-- WOCHE 1 SECTION -->
+        <div class="section" id="section-w1">
+            <h3 style="color:var(--orange); margin-top:0;">📅 Woche 1: Der Start</h3>
+            
+            <div class="card"><span class="day-label">Montag</span>
+                <div class="meal"><div class="icon">🥣</div><div class="info"><b>Früh</b><span>Zarter Haferbrei & Banane</span></div></div>
+                <div class="kita-badge">Mittagessen in der Kita</div>
+                <div class="meal"><div class="icon">🥔</div><div class="info"><b>Abend</b><span>Pellkartoffeln & Quark</span></div></div>
+            </div>
+
+            <div class="card"><span class="day-label">Dienstag</span>
+                <div class="meal"><div class="icon">🥛</div><div class="info"><b>Früh</b><span>Joghurt & Beeren</span></div></div>
+                <div class="kita-badge">Mittagessen in der Kita</div>
+                <div class="meal"><div class="icon">🌾</div><div class="info"><b>Abend</b><span>Couscous & Kichererbsen</span></div></div>
+            </div>
+
+            <div class="card"><span class="day-label">Mittwoch</span>
+                <div class="meal"><div class="icon">🍞</div><div class="info"><b>Früh</b><span>Frischkäse-Brot & Gurke</span></div></div>
+                <div class="kita-badge">Mittagessen in der Kita</div>
+                <div class="meal"><div class="icon">🍝</div><div class="info"><b>Abend</b><span>Nudeln mit Tomatensauce</span></div></div>
+            </div>
+
+            <div class="card"><span class="day-label">Donnerstag</span>
+                <div class="meal"><div class="icon">🥚</div><div class="info"><b>Früh</b><span>1 weiches Ei & Brot</span></div></div>
+                <div class="kita-badge">Mittagessen in der Kita</div>
+                <div class="meal"><div class="icon">🍲</div><div class="info"><b>Abend</b><span>Rote Linsensuppe (Mercimek)</span></div></div>
+            </div>
+
+            <div class="card"><span class="day-label">Freitag</span>
+                <div class="meal"><div class="icon">🍌</div><div class="info"><b>Früh</b><span>Bananen-Pancake</span></div></div>
+                <div class="kita-badge">Mittagessen in der Kita</div>
+                <div class="meal"><div class="icon">🍳</div><div class="info"><b>Abend</b><span>Mildes Menemen (Ei)</span></div></div>
+            </div>
+
+            <div class="card"><span class="day-label">Wochenende</span>
+                <div class="meal"><div class="icon">🥐</div><div class="info"><b>Samstag</b><span>Frucht-Quark & Nudelsalat</span></div></div>
+                <div class="meal"><div class="icon">🧀</div><div class="info"><b>Sonntag</b><span>Abendbrot mit Rohkost</span></div></div>
+            </div>
+        </div>
+
+        <!-- WOCHE 2 SECTION -->
+        <div class="section" id="section-w2">
+            <h3 style="color:#166534; margin-top:0;">🥗 Woche 2: Vielfalt</h3>
+            
+            <div class="card"><span class="day-label">Montag</span>
+                <div class="meal"><div class="icon">🥣</div><div class="info"><b>Früh</b><span>Haferbrei mit Apfelmark</span></div></div>
+                <div class="kita-badge">Mittagessen in der Kita</div>
+                <div class="meal"><div class="icon">🍚</div><div class="info"><b>Abend</b><span>Reis mit Erbsen & Hähnchen</span></div></div>
+            </div>
+
+            <div class="card"><span class="day-label">Dienstag</span>
+                <div class="meal"><div class="icon">🥛</div><div class="info"><b>Früh</b><span>Joghurt mit Nussmus</span></div></div>
+                <div class="kita-badge">Mittagessen in der Kita</div>
+                <div class="meal"><div class="icon">🍛</div><div class="info"><b>Abend</b><span>Bulgur-Pfanne (mild)</span></div></div>
+            </div>
+
+            <div class="card"><span class="day-label">Mittwoch</span>
+                <div class="meal"><div class="icon">🍞</div><div class="info"><b>Früh</b><span>Labneh-Brot & Paprika</span></div></div>
+                <div class="kita-badge">Mittagessen in der Kita</div>
+                <div class="meal"><div class="icon">🍲</div><div class="info"><b>Abend</b><span>Kartoffel-Gemüse-Suppe</span></div></div>
+            </div>
+
+            <div class="card"><span class="day-label">Donnerstag</span>
+                <div class="meal"><div class="icon">🍳</div><div class="info"><b>Früh</b><span>Rührei auf Brot</span></div></div>
+                <div class="kita-badge">Mittagessen in der Kita</div>
+                <div class="meal"><div class="icon">🍲</div><div class="info"><b>Abend</b><span>Linseneintopf stückig</span></div></div>
+            </div>
+
+            <div class="card"><span class="day-label">Freitag</span>
+                <div class="meal"><div class="icon">🥣</div><div class="info"><b>Früh</b><span>Joghurt-Bowl mit Banane</span></div></div>
+                <div class="kita-badge">Mittagessen in der Kita</div>
+                <div class="meal"><div class="icon">🐟</div><div class="info"><b>Abend</b><span>Fischstäbchen & Brokkoli</span></div></div>
+            </div>
+
+            <div class="card"><span class="day-label">Wochenende</span>
+                <div class="meal"><div class="icon">🥞</div><div class="info"><b>Samstag</b><span>Heidelbeer-Pancakes</span></div></div>
+                <div class="meal"><div class="icon">🧀</div><div class="info"><b>Sonntag</b><span>Nudelauflauf mit Käse</span></div></div>
+            </div>
+        </div>
+
+        <!-- POWER SECTION (Nährstoffe) -->
+        <div class="section" id="section-power">
+            <h3 style="color:var(--orange); margin-top:0;">💪 Power für Milan</h3>
+            <p style="font-size:14px; margin-bottom:15px; color:#64748b;">Was Milan für sein Wachstum braucht:</p>
+            
+            <div class="nutrient-grid">
+                <div class="nutrient-card">
+                    <b>🦴 Calcium</b>
+                    <p>Starke Knochen. Steckt in Joghurt, Käse, Brokkoli.</p>
+                </div>
+                <div class="nutrient-card blue">
+                    <b>💪 Eiweiß</b>
+                    <p>Muskelaufbau. Steckt in Eiern, Linsen, Hähnchen.</p>
+                </div>
+                <div class="nutrient-card blue">
+                    <b>🧠 Eisen</b>
+                    <p>Blutbildung & Fokus. Steckt in Linsen, Hafer.</p>
+                </div>
+                <div class="nutrient-card">
+                    <b>🥑 Fette</b>
+                    <p>Gehirn-Nahrung. Olivenöl, Nussmus, Avocado.</p>
+                </div>
+            </div>
+
+            <div class="card" style="background:#fffbeb; border-color:#fcd34d;">
+                <p style="font-size:13px; color:#92400e; margin:0;">
+                    <b>💡 Vitamin-C Trick:</b><br>
+                    Ein Spritzer Zitrone über die Linsensuppe hilft Milan, das Eisen viel besser aufzunehmen!
+                </p>
+            </div>
+        </div>
+
+        <!-- REZEPTE SECTION -->
+        <div class="section" id="section-cook">
+            <h3 style="color:var(--orange); margin-top:0;">👨‍🍳 Mamas Blitz-Rezepte</h3>
+            
+            <div class="recipe-box">
+                <b>🥣 Rote Linsensuppe</b>
+                <p>1 Tasse Linsen + 3 Tassen Wasser + 1 Brühwürfel 15 Min kochen. Pürieren. Spritzer Zitrone dazu.</p>
+            </div>
+
+            <div class="recipe-box" style="border-left-color: #166534; background: #f0fdf4;">
+                <b>🌾 Turbo-Couscous</b>
+                <p>Couscous in Schüssel, heißes Wasser drüber (1:1), 5 Min ziehen lassen. Dose Kichererbsen unterrühren.</p>
+            </div>
+
+            <div class="recipe-box" style="border-left-color: #f97316; background: #fff7ed;">
+                <b>🍳 Mildes Menemen</b>
+                <p>Tomaten weich dünsten, 2 Eier drüber & rühren bis fest. Kein Pfeffer!</p>
+            </div>
+
+            <div class="recipe-box" style="border-left-color: #a855f7; background: #faf5ff;">
+                <b>🥞 Bananen-Pancakes</b>
+                <p>1 reife Banane zerdrücken, mit 1 Ei mischen. Kleine Kleckse goldbraun braten.</p>
+            </div>
+
+            <div class="recipe-box">
+                <b>🥔 Pellkartoffel-Hack</b>
+                <p>Kartoffeln kochen. Quark mit Milch & Kräutern glattrühren. Kartoffeln pellen & servieren.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- TABS BAR (ECHTE LINKS) -->
+    <div class="tab-bar">
+        <a href="#w1" class="tab-link"><span>📅</span>W1</a>
+        <a href="#w2" class="tab-link"><span>🥗</span>W2</a>
+        <a href="#power" class="tab-link"><span>💪</span>Power</a>
+        <a href="#cook" class="tab-link"><span>🍳</span>Koch</a>
+    </div>
+</div>
+
+</body>
+</html>
